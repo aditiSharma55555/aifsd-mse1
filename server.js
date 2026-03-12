@@ -1,26 +1,33 @@
+console.log("Server started");
 const express = require("express");
 const mongoose = require("mongoose");
 const dns = require("dns");
 require("dotenv").config();
-console.log(process.env.MONGO_URI);
-dns.setServers(["1.1.1.1","8.8.8.8"]);
 
+console.log(process.env.MONGO_URI);
+
+dns.setServers(["1.1.1.1","8.8.8.8"]);
 dns.setDefaultResultOrder("ipv4first");
 
-const Student = require("./models/student.js");
+const Product = require("./models/product.js");
 
 const app = express();
 app.use(express.json());
 
+// Home Route
 app.get("/", (req, res) => {
-  res.send("API is running successfully 🚀");
+  res.send("Product Inventory API is running 🚀");
 });
+
+
+// ================= DATABASE CONNECTION =================
 
 mongoose.connect(process.env.MONGO_URI)
 .then(() => {
+
   console.log("MongoDB Connected");
 
-  const PORT = process.env.PORT || 5000;
+  const PORT = process.env.PORT || 3000;
 
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
@@ -32,75 +39,138 @@ mongoose.connect(process.env.MONGO_URI)
 
 // ================= ROUTES =================
 
-// Add student
-app.post("/students", async (req, res) => {
+
+// 1️⃣ Add Product
+app.post("/products", async (req, res) => {
   try {
-    const student = new Student(req.body);
-    const savedStudent = await student.save();
-    res.status(201).json(savedStudent);
+
+    const product = new Product(req.body);
+
+    const savedProduct = await product.save();
+
+    res.status(201).json(savedProduct);
+
   } catch (err) {
+
     res.status(400).json({ error: err.message });
+
   }
 });
 
-// Get all students
-app.get("/students", async (req, res) => {
+
+// 2️⃣ Get All Products
+app.get("/products", async (req, res) => {
   try {
-    const students = await Student.find();
-    res.json(students);
+
+    const products = await Product.find();
+
+    res.status(200).json(products);
+
   } catch (err) {
+
     res.status(500).json({ error: err.message });
+
   }
 });
 
-// Get student by ID
-app.get("/students/:id", async (req, res) => {
-  try {
-    const student = await Student.findById(req.params.id);
 
-    if (!student) {
-      return res.status(404).json({ message: "Student not found" });
+// 3️⃣ Get Product by ID
+app.get("/products/:id", async (req, res) => {
+  try {
+
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
     }
 
-    res.json(student);
+    res.status(200).json(product);
 
   } catch (err) {
+
     res.status(500).json({ error: err.message });
+
   }
 });
 
-// Update student
-app.put("/students/:id", async (req, res) => {
+
+// 4️⃣ Update Product
+app.put("/products/:id", async (req, res) => {
   try {
-    const updatedStudent = await Student.findByIdAndUpdate(
+
+    const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
       req.body,
       { new: true, runValidators: true }
     );
 
-    if (!updatedStudent) {
-      return res.status(404).json({ message: "Student not found" });
+    if (!updatedProduct) {
+      return res.status(404).json({ message: "Product not found" });
     }
 
-    res.json(updatedStudent);
+    res.status(200).json(updatedProduct);
 
   } catch (err) {
+
     res.status(400).json({ error: err.message });
+
   }
 });
 
-// Delete student
-app.delete("/students/:id", async (req, res) => {
-  try {
-    const deletedStudent = await Student.findByIdAndDelete(req.params.id);
 
-    if (!deletedStudent) {
-      return res.status(404).json({ message: "Student not found" });
+// 5️⃣ Delete Product
+app.delete("/products/:id", async (req, res) => {
+  try {
+
+    const deletedProduct = await Product.findByIdAndDelete(req.params.id);
+
+    if (!deletedProduct) {
+      return res.status(404).json({ message: "Product not found" });
     }
 
-    res.json({ message: "Student deleted successfully" });
+    res.status(200).json({ message: "Product deleted successfully" });
 
   } catch (err) {
+
     res.status(500).json({ error: err.message });
+
+  }
+});
+
+
+// 6️⃣ Search Product by Name
+app.get("/products/search", async (req, res) => {
+  try {
+
+    const name = req.query.name;
+
+    const products = await Product.find({
+      productName: { $regex: name, $options: "i" }
+    });
+
+    res.status(200).json(products);
+
+  } catch (err) {
+
+    res.status(500).json({ error: err.message });
+
+  }
+});
+
+
+//7️⃣ Filter Products by Category
+app.get("/products/category", async (req, res) => {
+  try {
+
+    const category = req.query.cat;
+
+    const products = await Product.find({ category: category });
+
+    res.status(200).json(products);
+
+  } catch (err) {
+
+    res.status(500).json({ error: err.message });
+
   }
 });
